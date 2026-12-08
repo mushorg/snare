@@ -1,4 +1,4 @@
-FROM python:3.6-alpine3.8
+FROM python:3.11.9-alpine3.19
 
 RUN apk -U --no-cache add git build-base && \
     rm -rf /root/* && \
@@ -8,14 +8,16 @@ RUN pip3 install --no-cache-dir -U pip setuptools
 ADD requirements.txt .
 RUN pip3 install --no-cache-dir -r requirements.txt
 
+RUN addgroup -g 2000 snare && \
+    adduser -S -s /bin/ash -u 2000 -D -g 2000 snare
+
+WORKDIR /app
+
 ADD . .
 RUN python3 setup.py install
 
-ARG PAGE_URL=example.com
+ARG PAGE_URL=cobham
 ENV PAGE_URL $PAGE_URL
-ENV PORT 80
-ENV TANNER tanner.mushmush.org
 
-RUN clone --target "http://$PAGE_URL"
-
-CMD snare --no-dorks true --auto-update false --host-ip 0.0.0.0 --port $PORT --page-dir "$PAGE_URL" --tanner $TANNER
+USER snare:snare
+CMD snare --debug true --tanner tanner --no-dorks true --auto-update false --server-header "Micro Digital Web Server" --host-ip 0.0.0.0 --port 80 --path / --page-dir "$PAGE_URL"
